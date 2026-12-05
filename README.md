@@ -9,7 +9,7 @@ In the case, the hotline received complaints about health claims but they were *
 The company had a channel to receive information, but the alerts did not reach the people who could make decisions.
 The prototype shows how to close that gap:
 
-1. **Public site**: hotline number, safety message ("GlucoCare is a food, not a medicine – do not stop your diabetes medicine"), online report form, Patient Support Fund information.
+1. **Public site**: hotline number, safety message ("GlucoCare is a food, not a medicine – do not stop your diabetes medicine"), 6 quick-action tiles with step-by-step flows (health problem, misleading livestream, call back, cost support), Track my case, Patient Support Fund and About sections.
 2. **Staff console**: every report is **triaged automatically** (Critical / High / Medium / Low) and **escalated automatically** to named teams. An escalation stays on the "Needs action now" list until someone acknowledges it.
 3. **Management dashboard**: KPIs (response time, critical escalations on time, misleading content removed within 72 h, Ministry of Health reports on time), pattern alerts (same host reported repeatedly, cluster of critical cases), and a draft Ministry of Health summary.
 
