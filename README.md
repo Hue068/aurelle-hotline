@@ -15,11 +15,21 @@ The prototype shows how to close that gap:
 
 ## Demo script (about 2 minutes)
 
-1. **Public site** → *Report online* → choose medicine **Stopped**, tick **Confusion**, host `@vy.healthy.live`, fill name/phone, tick consent → *Send report*.
-2. On the confirmation page click **See this case in the staff console** → the case is already **Critical** and sent to Medical Affairs, Country Manager and Legal.
+1. **Public site** → tile *I stopped or reduced my medicine* → Family member → Stopped → tick **Confusion** → the red **Call 115** screen appears → continue → fill the remaining steps → *Send*.
+2. On the confirmation page click **open this case in the staff console** → the case is already **Critical** and sent to Medical Affairs, Country Manager and Legal.
 3. Click **Acknowledge** → the alert disappears from "Needs action now".
 4. Open the **Management dashboard** → KPIs and alerts update; click **Ministry of Health summary**.
-5. Use **Reset demo data** (footer) to start again.
+5. Try **Track my case** with the reference number and the last 4 digits of the phone number.
+6. Use **Reset demo data** (footer) to start again.
+
+## Public flows
+
+| Tile | Steps |
+|---|---|
+| I stopped or reduced my medicine | who → medicine change → symptoms → (Call 115) → hospital → promotion (optional) → contact |
+| Report a misleading livestream | platform → what the seller said → seller details → contact (optional, can be anonymous) |
+| Request a call back | reasons → danger signs? → (Call 115) → name, phone, preferred time |
+| Apply for cost support | medicine change → treatment → danger signs? → costs & support → documents (file names only, no bank details) → contact |
 
 ## Assumptions (proposed by the student, not from the case)
 
@@ -32,7 +42,8 @@ The prototype shows how to close that gap:
 | Pattern alert: same host | 3+ reports in 7 days |
 | Safety signal to Country Manager & HQ | 5+ critical cases in 7 days |
 | Patient Support Fund timelines and coverage | see public site |
-| Demo cases, names, hosts | randomly generated, fictional |
+| Support Fund: first contact | within 2 working days (48 h) |
+| Demo cases, names, hosts | randomly generated, fictional (46 cases) |
 
 ## Technical notes
 
