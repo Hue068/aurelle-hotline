@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurelle Patient Safety Line (Prototype)</title>
+  <meta name="description" content="Academic prototype: patient safety hotline and escalation system for the Aurelle Nutrition case study." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="demo-banner" role="note">
+    Academic prototype for a university case study. Aurelle Nutrition and all data shown are fictional. This is not a real service.
+  </div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#/">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span>
+          <strong>Aurelle Patient Safety Line</strong>
+          <small>Report · Escalate · Support</small>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="Views">
+        <a href="#/" data-route="public">Public site</a>
+        <a href="#/staff" data-route="staff">Staff console</a>
+        <a href="#/dashboard" data-route="dashboard">Management dashboard</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app" class="wrap"></main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Prototype built for the Aurelle Nutrition case study. Data is stored only in this browser.</span>
+      <button class="btn btn-ghost btn-sm" id="resetDemo" type="button">Reset demo data</button>
+    </div>
+  </footer>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" type="button" data-close aria-label="Close">×</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
