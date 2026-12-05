@@ -151,7 +151,7 @@ function renderHome() {
       <div class="hotline-box">
         <span class="hotline-label">Call the Patient Safety Line</span>
         <a class="hotline-number" href="tel:18000000">1800 0000</a>
-        <span class="hotline-note">Free from any phone in Vietnam · Vietnamese &amp; English · <em>demo number</em></span>
+        <span class="hotline-note">Free from any phone in Vietnam · Vietnamese &amp; English</span>
         <div class="contact-btns">
           <a class="btn btn-primary" href="tel:18000000">📞 Call now</a>
           <a class="btn" href="#/flow/callback">⏱ Call me back</a>
@@ -252,7 +252,7 @@ function renderHome() {
     <details><summary>Is GlucoCare dangerous?</summary><p>GlucoCare is a food product. The danger comes from stopping diabetes medicine because of false claims. Please keep taking the medicine your doctor prescribed.</p></details>
     <details><summary>Can I take GlucoCare together with my diabetes medicine?</summary><p>GlucoCare is a food, so it does not replace your medicine. If you want to drink it, keep taking your medicine as prescribed and ask your doctor how it fits into your diet, because it contains carbohydrates and calories.</p></details>
     <details><summary>The seller was not from Aurelle. Can I still report?</summary><p>Yes. We want every report, including from affiliates and sellers with no contract with Aurelle.</p></details>
-    <details><summary>What kind of company is Aurelle?</summary><p>Aurelle Nutrition is a European nutrition company (headquartered in Amsterdam) that makes food and nutrition products. It is not a pharmaceutical company and GlucoCare is not a medicine. <em>(Fictional company for a case study.)</em></p></details>
+    <details><summary>What kind of company is Aurelle?</summary><p>Aurelle Nutrition is a European nutrition company (headquartered in Amsterdam) that makes food and nutrition products. It is not a pharmaceutical company and GlucoCare is not a medicine.</p></details>
     <details><summary>Will my information be shared?</summary><p>Only with the medical team handling your case and, for serious cases, with the Ministry of Health as required. We do not use it for marketing.</p></details>
     <p class="faq-more">Still have a question? <a href="#/flow/callback">Request a call back</a> or call <a href="tel:18000000">1800 0000</a>.</p>
   </section>`;
@@ -647,7 +647,6 @@ function showConfirmation(c) {
         : `<a class="btn btn-primary" href="#/track?ref=${encodeURIComponent(c.id)}">Track my case</a>`}
       <a class="btn" href="#/">Back to home</a>
     </div>
-    <p class="demo-tip">Demo: <a href="#/staff" data-pending="${esc(c.id)}">open this case in the staff console →</a> to see how it was triaged and escalated.</p>
   </section>`;
   window.scrollTo(0, 0);
 }
@@ -656,8 +655,6 @@ function showConfirmation(c) {
    PUBLIC – TRACK MY CASE
    ====================================================================== */
 function renderTrack(prefill, result) {
-  const sample = [...state.cases].reverse().find(c => !c.anonymous && c.phone && c.type === 'fund') ||
-    [...state.cases].reverse().find(c => !c.anonymous && c.phone);
   app.innerHTML = `
   <section class="panel track">
     <a class="btn btn-ghost btn-sm" href="#/">← Home</a>
@@ -669,7 +666,6 @@ function renderTrack(prefill, result) {
       <button class="btn btn-primary" type="submit">Show progress</button>
     </form>
     <div id="trackResult">${result || ''}</div>
-    ${sample ? `<p class="demo-tip">Demo: try <strong>${sample.id}</strong> with <strong>${digits(sample.phone).slice(-4)}</strong>.</p>` : ''}
   </section>`;
   document.getElementById('trackForm').onsubmit = e => {
     e.preventDefault();
@@ -754,8 +750,6 @@ function fundNextStep(c) {
 }
 
 function renderFundTrack(prefill, caseId) {
-  const funds = state.cases.filter(c => c.type === 'fund' && !c.anonymous && c.phone);
-  const sample = funds.find(c => c.fund.status === 'review') || funds[funds.length - 1];
   app.innerHTML = `
   <section class="panel track fund-track">
     <a class="btn btn-ghost btn-sm" href="#/">← Home</a>
@@ -768,7 +762,6 @@ function renderFundTrack(prefill, caseId) {
       <button class="btn btn-primary" type="submit">Show my application</button>
     </form>
     <div id="fundTrackResult"></div>
-    ${sample ? `<p class="demo-tip">Demo: try <strong>${sample.id}</strong> with <strong>${digits(sample.phone).slice(-4)}</strong>. Other stages: ${funds.filter(c => c !== sample).slice(-4).map(c => `${c.id} / ${digits(c.phone).slice(-4)} (${FUND_STATUSES[c.fund.status]})`).join(' · ')}</p>` : ''}
   </section>`;
 
   const show = c => {
