@@ -146,8 +146,8 @@ function renderHome() {
   <section class="hero">
     <div>
       <p class="eyebrow">Free · Confidential · 24/7</p>
-      <h1>Worried about GlucoCare or something you saw in a livestream?</h1>
-      <p class="lead">Talk to a trained health adviser. We will help you, connect you with medical care if needed, and act on misleading promotions.</p>
+      <h1>Have questions about GlucoCare or claims made during a livestream?</h1>
+      <p class="lead">Speak with a trained health adviser who can answer your questions, connect you with medical support when needed, and help address misleading promotions.</p>
       <div class="hotline-box">
         <span class="hotline-label">Call the Patient Safety Line</span>
         <a class="hotline-number" href="tel:18000000">1800 0000</a>
@@ -198,7 +198,6 @@ function renderHome() {
   <section id="fund" class="panel fund">
     <div class="fund-head">
       <h2>Patient Support Fund</h2>
-      <span class="tag">Proposed for this case study</span>
     </div>
     <div class="fund-grid">
       <div>
@@ -246,7 +245,6 @@ function renderHome() {
         </ul>
       </div>
     </div>
-    <p class="fictional-note">Note: Aurelle Nutrition is a fictional company from a university case study. This page is part of an academic prototype.</p>
   </section>
 
   <section id="faq" class="panel faq">
