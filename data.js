@@ -2,7 +2,7 @@
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
-const STORE_KEY = 'aurelle-hotline-v2';
+const STORE_KEY = 'aurelle-hotline-v3';
 
 /* Escalation rules (proposed for the case study, not taken from the case). */
 const RULES = {
@@ -436,18 +436,26 @@ function seedState() {
         treatmentDate: new Date(createdAt - (3 + k * 4) * DAY).toISOString().slice(0, 10),
         costs: f.costs,
         supportNeeded: ['hospital_costs', 'followup', ...(k % 2 ? ['supplies'] : [])],
-        documents: ['discharge', 'receipts', ...(k > 1 ? ['livestream'] : [])],
+        documents: k === 0 ? ['discharge'] : ['discharge', 'receipts', ...(k > 1 ? ['prescription', 'livestream'] : [])],
         files: ['discharge_paper.jpg', 'receipt_01.jpg'],
       },
       channel: 'web form',
     }, createdAt, 200 + k);
     progress(c, { close: false });
     const fd = c.fund;
+    if (f.status !== 'submitted') {
+      // case manager calls before the medical review starts
+      c.log = c.log.filter(l => !l.text.startsWith('First response'));
+      c.firstResponseAt = createdAt + (6 + k * 5) * HOUR;
+      c.log.push({ at: c.firstResponseAt, text: 'First response: case manager called applicant' });
+      if (c.status === 'new') c.status = 'in_progress';
+    }
     if (['review', 'approved', 'paid'].includes(f.status)) {
       fd.reviewAt = createdAt + 2 * DAY; c.log.push({ at: fd.reviewAt, text: 'Fund: sent to independent medical review' });
     }
     if (['approved', 'paid'].includes(f.status)) {
-      fd.decidedAt = createdAt + 8 * DAY; c.log.push({ at: fd.decidedAt, text: 'Fund: application approved' });
+      fd.approvedAmount = f.status === 'approved' ? Math.round(f.costs * 0.9 / 100000) * 100000 : f.costs;
+      fd.decidedAt = createdAt + 8 * DAY; c.log.push({ at: fd.decidedAt, text: `Fund: application approved (${fd.approvedAmount.toLocaleString('en-US')} VND)` });
     }
     if (f.status === 'paid') {
       fd.paidAt = createdAt + 12 * DAY; c.log.push({ at: fd.paidAt, text: 'Fund: payment made' });

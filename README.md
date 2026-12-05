@@ -20,6 +20,7 @@ The prototype shows how to close that gap:
 3. Click **Acknowledge** → the alert disappears from "Needs action now".
 4. Open the **Management dashboard** → KPIs and alerts update; click **Ministry of Health summary**.
 5. Try **Track my case** with the reference number and the last 4 digits of the phone number.
+   Support Fund applicants use **Track my application** (Fund section): 5-step progress with expected dates, amounts, document checklist and upload of missing documents.
 6. Use **Reset demo data** (footer) to start again.
 
 ## Public flows

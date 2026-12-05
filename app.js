@@ -103,6 +103,7 @@ function route() {
   else if (top === 'dashboard') { setActive('dashboard'); renderDashboard(); }
   else if (top === 'flow' && FLOWS[parts[1]]) { setActive('public'); startFlow(parts[1], params); }
   else if (top === 'track') { setActive('public'); renderTrack(params.get('ref') || ''); }
+  else if (top === 'fund-track') { setActive('public'); renderFundTrack(params.get('ref') || ''); }
   else { setActive('public'); renderHome(); if (top && document.getElementById(top)) setTimeout(() => document.getElementById(top).scrollIntoView({ behavior: 'smooth' }), 30); }
   document.body.classList.toggle('on-public', !['staff', 'dashboard'].includes(top));
   if (!(top === '' || document.getElementById(top))) window.scrollTo(0, 0);
@@ -224,6 +225,7 @@ function renderHome() {
     </div>
     <div class="fund-cta">
       <a class="btn btn-primary btn-lg" href="#/flow/fund">Apply online</a>
+      <a class="btn btn-lg" href="#/fund-track">Track my application</a>
       <span class="muted small">Applying does not stop you from making a complaint to the authorities or taking legal action.</span>
     </div>
   </section>
@@ -642,7 +644,9 @@ function showConfirmation(c) {
     ${extras.join('')}
     <p class="muted">Keep this reference number. You can also call <a href="tel:18000000">1800 0000</a> and quote it.</p>
     <div class="hero-actions">
-      ${c.anonymous ? '' : `<a class="btn btn-primary" href="#/track?ref=${encodeURIComponent(c.id)}">Track my case</a>`}
+      ${c.anonymous ? '' : c.type === 'fund'
+        ? `<a class="btn btn-primary" href="#/fund-track?ref=${encodeURIComponent(c.id)}">Track my application</a>`
+        : `<a class="btn btn-primary" href="#/track?ref=${encodeURIComponent(c.id)}">Track my case</a>`}
       <a class="btn" href="#/">Back to home</a>
     </div>
     <p class="demo-tip">Demo: <a href="#/staff" data-pending="${esc(c.id)}">open this case in the staff console →</a> to see how it was triaged and escalated.</p>
@@ -703,8 +707,185 @@ function trackResult(c) {
           <span class="dot" aria-hidden="true"></span>
           <span><strong>${esc(label)}</strong><small>${t ? fmt(t) : i === firstOpen ? 'In progress' : 'Not yet'}</small></span>
         </li>`).join('')}</ol>
+      ${c.type === 'fund' ? `<a class="btn btn-primary btn-sm" href="#/fund-track?ref=${encodeURIComponent(c.id)}">See full application details →</a>` : ''}
       <p class="muted small">Questions about your case? Call <a href="tel:18000000">1800 0000</a> and quote your reference.</p>
     </div>`;
+}
+
+/* ======================================================================
+   PUBLIC – TRACK MY SUPPORT FUND APPLICATION
+   ====================================================================== */
+function addWorkingDays(ts, n) {
+  const d = new Date(ts);
+  let added = 0;
+  while (added < n) {
+    d.setDate(d.getDate() + 1);
+    const wd = d.getDay();
+    if (wd !== 0 && wd !== 6) added++;
+  }
+  return d.getTime();
+}
+const fmtDate = t => t ? new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+
+/* recommended documents for a fund application */
+const KEY_DOCS = ['discharge', 'receipts', 'prescription'];
+
+function fundStages(c) {
+  const f = c.fund;
+  const contactBy = addWorkingDays(c.createdAt, 2);
+  const decisionBy = addWorkingDays(c.createdAt, 15);
+  const payBy = f.decidedAt ? addWorkingDays(f.decidedAt, 5) : null;
+  const notEligible = f.status === 'not_eligible';
+  return [
+    { key: 'submitted', label: 'Application received', done: c.createdAt },
+    { key: 'contact', label: 'Case manager contacted you', done: c.firstResponseAt, due: contactBy, dueText: 'within 2 working days' },
+    { key: 'review', label: 'Independent medical review', done: f.reviewAt, due: null, dueText: 'starts once your documents are checked' },
+    { key: 'decision', label: notEligible ? 'Decision: not eligible' : 'Decision', done: f.decidedAt, due: decisionBy, dueText: 'within 15 working days of applying', bad: notEligible },
+    ...(notEligible ? [] : [{ key: 'paid', label: 'Payment made', done: f.paidAt, due: payBy, dueText: 'within 5 working days of approval' }]),
+  ];
+}
+
+function fundNextStep(c) {
+  const f = c.fund;
+  if (f.status === 'paid') return ['done', 'Payment completed', 'Your support has been paid. If you still need follow-up care, call 1800 0000 – your case stays on record.'];
+  if (f.status === 'not_eligible') return ['bad', 'Your application was not approved', 'A case manager will call you to explain the reason and other support we can offer. You can ask for the decision to be reviewed again.'];
+  if (f.status === 'approved') return ['ok', 'Approved – payment is being arranged', 'A case manager will call you to agree how you receive the payment. We will never ask for bank details by message or on this website.'];
+  if (f.status === 'review') return ['wait', 'An independent doctor is reviewing your documents', 'You do not need to do anything now. If something is missing, we will call you.'];
+  if (!c.firstResponseAt) return ['wait', 'Waiting for your case manager to call', 'A case manager will call you within 2 working days to go through your application and documents.'];
+  return ['wait', 'We are checking your documents', 'Your case manager has contacted you. Once your documents are complete, your application goes to medical review.'];
+}
+
+function renderFundTrack(prefill, caseId) {
+  const funds = state.cases.filter(c => c.type === 'fund' && !c.anonymous && c.phone);
+  const sample = funds.find(c => c.fund.status === 'review') || funds[funds.length - 1];
+  app.innerHTML = `
+  <section class="panel track fund-track">
+    <a class="btn btn-ghost btn-sm" href="#/">← Home</a>
+    <p class="eyebrow">Patient Support Fund</p>
+    <h1>Track my application</h1>
+    <p class="muted">Enter the reference number of your Support Fund application and the last 4 digits of your phone number.</p>
+    <form id="fundTrackForm" class="form track-form" novalidate>
+      <label>Reference number<input name="ref" value="${esc(prefill)}" placeholder="AUR-2026-0001" autocomplete="off"></label>
+      <label>Last 4 digits of your phone<input name="last4" inputmode="numeric" maxlength="4" placeholder="1234"></label>
+      <button class="btn btn-primary" type="submit">Show my application</button>
+    </form>
+    <div id="fundTrackResult"></div>
+    ${sample ? `<p class="demo-tip">Demo: try <strong>${sample.id}</strong> with <strong>${digits(sample.phone).slice(-4)}</strong>. Other stages: ${funds.filter(c => c !== sample).slice(-4).map(c => `${c.id} / ${digits(c.phone).slice(-4)} (${FUND_STATUSES[c.fund.status]})`).join(' · ')}</p>` : ''}
+  </section>`;
+
+  const show = c => {
+    document.getElementById('fundTrackResult').innerHTML = fundTrackResult(c);
+    bindFundUpload(c);
+  };
+  document.getElementById('fundTrackForm').onsubmit = e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const ref = fd.get('ref').trim();
+    const last4 = digits(fd.get('last4'));
+    const out = document.getElementById('fundTrackResult');
+    if (!ref || last4.length !== 4) { out.innerHTML = '<p class="form-error">Please enter the reference number and exactly 4 digits.</p>'; return; }
+    const c = getCase(ref);
+    if (!c || c.anonymous || !digits(c.phone).endsWith(last4)) {
+      out.innerHTML = '<p class="form-error">We could not find an application with these details. Please check them, or call 1800 0000.</p>';
+      return;
+    }
+    if (c.type !== 'fund') {
+      out.innerHTML = `<p class="form-error">This reference is not a Support Fund application. <a href="#/track?ref=${encodeURIComponent(c.id)}">Track it under “Track my case”</a>.</p>`;
+      return;
+    }
+    show(c);
+  };
+  if (caseId) { const c = getCase(caseId); if (c) show(c); }
+}
+
+function fundTrackResult(c) {
+  const f = c.fund;
+  const now = Date.now();
+  const stages = fundStages(c);
+  const firstOpen = stages.findIndex(s => !s.done);
+  const [tone, nextTitle, nextText] = fundNextStep(c);
+  const approved = f.approvedAmount ?? (['approved', 'paid'].includes(f.status) ? f.costs : null);
+  const have = f.documents || [];
+  const missing = KEY_DOCS.filter(k => !have.includes(k));
+  const firstName = (c.name || '').split(' ').slice(-1)[0];
+
+  return `
+  <div class="track-card fund-card">
+    <div class="track-head">
+      <div><p class="eyebrow mono">${esc(c.id)}</p><strong>Support Fund application${firstName ? ` · ${esc(firstName)}` : ''}</strong></div>
+      <span class="badge fund-badge fb-${f.status}">${esc(FUND_STATUSES[f.status])}</span>
+    </div>
+
+    <ol class="fund-steps">
+      ${stages.map((st, i) => {
+        const cls = st.done ? (st.bad ? 'bad' : 'done') : i === firstOpen ? 'current' : '';
+        let when;
+        if (st.done) when = fmtDate(st.done);
+        else if (st.due) when = (now > st.due && i === firstOpen) ? `<span class="late">Expected ${fmtDate(st.due)} – delayed, we will call you</span>` : `Expected by ${fmtDate(st.due)}`;
+        else when = i === firstOpen ? 'In progress' : esc(st.dueText);
+        return `<li class="${cls}"><span class="fdot" aria-hidden="true">${st.done ? (st.bad ? '✕' : '✓') : i + 1}</span><span><strong>${esc(st.label)}</strong><small>${when}</small></span></li>`;
+      }).join('')}
+    </ol>
+
+    <div class="next-box tone-${tone}">
+      <strong>${esc(nextTitle)}</strong>
+      <p>${esc(nextText)}</p>
+    </div>
+
+    <div class="fund-cols">
+      <div class="fund-col">
+        <h3>Amounts</h3>
+        <dl>
+          <dt>Costs you declared</dt><dd>${vnd(f.costs)}</dd>
+          <dt>Amount approved</dt><dd>${approved != null ? vnd(approved) : '<span class="muted">Not decided yet</span>'}</dd>
+          <dt>Amount paid</dt><dd>${f.paidAt ? `${vnd(approved)} <small class="muted">on ${fmtDate(f.paidAt)}</small>` : '<span class="muted">—</span>'}</dd>
+        </dl>
+        <h3>Support you asked for</h3>
+        <ul class="tight">${(f.supportNeeded || []).map(k => `<li>${esc(SUPPORT_ITEMS[k] || k)}</li>`).join('') || '<li class="muted">—</li>'}</ul>
+        <p class="muted small">Treatment: ${esc(f.hospitalName || '—')} · ${esc(f.treatmentDate || '—')}</p>
+      </div>
+      <div class="fund-col">
+        <h3>Documents</h3>
+        <ul class="doc-list">
+          ${Object.entries(DOCUMENTS).map(([k, label]) => {
+            const ok = have.includes(k);
+            const key = KEY_DOCS.includes(k);
+            return `<li class="${ok ? 'ok' : key ? 'miss' : 'opt'}"><span aria-hidden="true">${ok ? '✓' : key ? '!' : '·'}</span>${esc(label)}<small>${ok ? 'Received' : key ? 'Missing' : 'Optional'}</small></li>`;
+          }).join('')}
+        </ul>
+        ${(f.files || []).length ? `<p class="muted small">Files received: ${f.files.map(esc).join(', ')}</p>` : ''}
+        ${['paid', 'not_eligible'].includes(f.status) ? '' : `
+        <form id="fundUpload" class="upload-box">
+          <strong>${missing.length ? 'Send missing documents' : 'Send more documents'}</strong>
+          <select name="doc">${Object.entries(DOCUMENTS).map(([k, l]) => `<option value="${k}" ${k === missing[0] ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+          <input type="file" name="files" multiple accept="image/*,.pdf">
+          <button class="btn btn-sm btn-primary" type="submit">Send</button>
+          <small class="muted">Demo: only file names are saved. No receipt? Your case manager can help.</small>
+        </form>`}
+      </div>
+    </div>
+
+    <p class="nobank">🔒 We will never ask for bank details by message or on this website. Questions? Call <a href="tel:18000000">1800 0000</a> and quote ${esc(c.id)}.</p>
+  </div>`;
+}
+
+function bindFundUpload(c) {
+  const form = document.getElementById('fundUpload');
+  if (!form) return;
+  form.onsubmit = e => {
+    e.preventDefault();
+    const doc = form.elements.doc.value;
+    const names = [...form.elements.files.files].map(f => f.name);
+    if (!names.length) { form.querySelector('strong').textContent = 'Please choose a file first'; return; }
+    const f = c.fund;
+    f.documents = Array.from(new Set([...(f.documents || []), doc]));
+    f.files = [...(f.files || []), ...names];
+    c.log.push({ at: Date.now(), text: `Applicant sent documents online: ${DOCUMENTS[doc]} (${names.join(', ')})` });
+    persist();
+    document.getElementById('fundTrackResult').innerHTML =
+      `<p class="success-msg">Thank you – we received “${esc(DOCUMENTS[doc])}”. Your case manager will check it.</p>` + fundTrackResult(c);
+    bindFundUpload(c);
+  };
 }
 
 /* ======================================================================
@@ -878,7 +1059,7 @@ function openCase(id) {
     const f = c.fund;
     const btns = {
       submitted: '<button class="btn btn-sm btn-primary" data-fund="review" type="button">Send to medical review</button>',
-      review: '<button class="btn btn-sm btn-primary" data-fund="approved" type="button">Approve</button> <button class="btn btn-sm" data-fund="not_eligible" type="button">Not eligible</button>',
+      review: `<label class="amount-input">Approved amount (VND)<input id="approveAmt" type="number" min="0" step="100000" value="${f.costs || 0}"></label> <button class="btn btn-sm btn-primary" data-fund="approved" type="button">Approve</button> <button class="btn btn-sm" data-fund="not_eligible" type="button">Not eligible</button>`,
       approved: '<button class="btn btn-sm btn-primary" data-fund="paid" type="button">Mark as paid</button>',
     }[f.status] || '';
     fundBlock = `
@@ -890,6 +1071,7 @@ function openCase(id) {
             <dt>Hospital</dt><dd>${esc(f.hospitalName || '—')}</dd>
             <dt>Treatment date</dt><dd>${esc(f.treatmentDate || '—')}</dd>
             <dt>Costs so far</dt><dd>${vnd(f.costs)}</dd>
+            ${f.approvedAmount != null ? `<dt>Approved</dt><dd><strong>${vnd(f.approvedAmount)}</strong></dd>` : ''}
           </dl>
           <div>
             <span class="group-label">Treatment</span><ul class="tight">${list(f.treatments, TREATMENTS)}</ul>
@@ -988,9 +1170,13 @@ function openCase(id) {
     const now = Date.now(), to = b.dataset.fund, f = c.fund;
     f.status = to;
     if (to === 'review') { f.reviewAt = now; c.log.push({ at: now, text: 'Fund: sent to independent medical review' }); }
-    if (to === 'approved') { f.decidedAt = now; c.log.push({ at: now, text: 'Fund: application approved' }); }
+    if (to === 'approved') {
+      const amt = Number(document.getElementById('approveAmt')?.value);
+      f.approvedAmount = amt >= 0 && !Number.isNaN(amt) ? amt : f.costs;
+      f.decidedAt = now; c.log.push({ at: now, text: `Fund: application approved (${vnd(f.approvedAmount)})` });
+    }
     if (to === 'not_eligible') { f.decidedAt = now; c.log.push({ at: now, text: 'Fund: not eligible – applicant to be called with other support options' }); }
-    if (to === 'paid') { f.paidAt = now; c.log.push({ at: now, text: `Fund: payment made (${vnd(f.costs)})` }); }
+    if (to === 'paid') { f.paidAt = now; c.log.push({ at: now, text: `Fund: payment made (${vnd(f.approvedAmount ?? f.costs)})` }); }
     if (c.status === 'new') c.status = 'in_progress';
     refresh();
   });
@@ -1059,7 +1245,7 @@ function renderDashboard() {
   const fWaiting = funds.filter(c => ['submitted', 'review'].includes(c.fund.status));
   const fApproved = funds.filter(c => c.fund.status === 'approved');
   const fPaid = funds.filter(c => c.fund.status === 'paid');
-  const paidTotal = fPaid.reduce((s, c) => s + (c.fund.costs || 0), 0);
+  const paidTotal = fPaid.reduce((s, c) => s + (c.fund.approvedAmount ?? c.fund.costs ?? 0), 0);
 
   const kpi = (label, value, target, ok, sub) => `
     <div class="kpi ${ok ? 'kpi-ok' : 'kpi-bad'}">
@@ -1194,7 +1380,7 @@ function showMohSummary() {
   const hosts = new Set(content.map(c => c.hostName).filter(Boolean));
   const funds = state.cases.filter(c => c.type === 'fund');
   const fCount = s => funds.filter(c => c.fund.status === s).length;
-  const paidTotal = funds.filter(c => c.fund.status === 'paid').reduce((s, c) => s + (c.fund.costs || 0), 0);
+  const paidTotal = funds.filter(c => c.fund.status === 'paid').reduce((s, c) => s + (c.fund.approvedAmount ?? c.fund.costs ?? 0), 0);
   const text =
 `AURELLE NUTRITION VIETNAM – PATIENT SAFETY REPORT
 Period: ${new Date(since).toLocaleDateString('en-GB')} – ${new Date(now).toLocaleDateString('en-GB')}
